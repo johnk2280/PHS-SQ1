@@ -71,3 +71,28 @@ FROM squads AS s
 LEFT JOIN dwarves AS d
     ON s.squad_id = d.squad_id
 GROUP BY s.squad_id;
+
+-- 6. Получить список профессий с наибольшим количеством незавершённых
+-- задач ("pending" и "in_progress") у гномов этих профессий.
+
+WITH
+uncompleted_tasks AS (
+    SELECT * FROM "tasks" AS t
+    WHERE t.status IN ('pending', 'in_progress')
+)
+
+, dwarves_uncompleted_tasks AS (
+    SELECT
+        d.profession
+        , COUNT(ut.status) AS tasks_count
+    FROM dwarves AS d
+    LEFT JOIN uncompleted_tasks AS ut
+        ON d.dwarf_id = ut.assigned_to
+    GROUP BY d.profession
+)
+
+SELECT dut.profession
+FROM dwarves_uncompleted_tasks AS dut
+WHERE dut.tasks_count = (
+    SELECT MAX(dut.tasks_count) FROM dwarves_uncompleted_tasks AS dut
+);
