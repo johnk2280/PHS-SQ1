@@ -25,3 +25,20 @@ SELECT
     , d.squad_id
 FROM dwarves AS d
 WHERE d.profession = 'miner' AND d.squad_id IS null;
+
+-- 3. Получить все задачи с наивысшим приоритетом,
+-- которые находятся в статусе "pending".
+
+SELECT
+    t.task_id
+    , t.description
+    , t.priority
+    , t.assigned_to
+    , t.status
+FROM "tasks" AS t
+WHERE
+    t.status = 'pending'
+    AND t.priority = (
+        SELECT MAX(t.priority) FROM "tasks" AS t
+        WHERE t.status = 'pending'
+    );
