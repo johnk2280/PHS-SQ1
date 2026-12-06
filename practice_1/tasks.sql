@@ -113,6 +113,25 @@ WITH dwarves_items AS (
 
 SELECT
     di."type"
-    , TRUNC(AVG(di.age), 2) AS avg_age
+    , ROUND(AVG(di.age)) AS avg_age
 FROM dwarves_items AS di
 GROUP BY di."type";
+
+-- 8. Найти всех гномов старше среднего возраста (по всем гномам в базе),
+-- которые не владеют никакими предметами.
+
+SELECT
+    d.dwarf_id
+    , d."name"
+    , d.age
+    , d.profession
+    , d.squad_id
+    , i.item_id
+FROM dwarves AS d
+LEFT JOIN items AS i
+    ON d.dwarf_id = i.owner_id
+WHERE
+    i.item_id IS null
+    AND d.age > (
+        SELECT AVG(d.age) FROM dwarves AS d
+    );
