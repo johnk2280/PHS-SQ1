@@ -1,0 +1,13 @@
+[sqlfluff]
+dialect = postgres
+templater = raw
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+
+[sqlfluff:layout:type:comma]
+line_position = leading
+
+[sqlfluff:rules:references.quoting]
+prefer_quoted_keywords = True
