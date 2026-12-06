@@ -96,3 +96,23 @@ FROM dwarves_uncompleted_tasks AS dut
 WHERE dut.tasks_count = (
     SELECT MAX(dut.tasks_count) FROM dwarves_uncompleted_tasks AS dut
 );
+
+-- 7. Для каждого типа предметов узнать средний возраст гномов,
+-- владеющих этими предметами.
+
+WITH dwarves_items AS (
+    SELECT
+        tiu."type"
+        , d.dwarf_id
+        , d.age
+    FROM items AS tiu
+    LEFT JOIN dwarves AS d
+        ON d.dwarf_id = tiu.owner_id
+    GROUP BY tiu."type", d.dwarf_id
+)
+
+SELECT
+    di."type"
+    , TRUNC(AVG(di.age), 2) AS avg_age
+FROM dwarves_items AS di
+GROUP BY di."type";
