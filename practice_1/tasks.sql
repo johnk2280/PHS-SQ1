@@ -57,5 +57,17 @@ FROM dwarves AS d
 LEFT JOIN items AS i
     ON d.dwarf_id = i.owner_id
 GROUP BY d.dwarf_id
-HAVING COUNT(i.item_id) > 0
-ORDER BY d.dwarf_id;
+HAVING COUNT(i.item_id) > 0;
+
+-- 5. Получить список всех отрядов и количество гномов в каждом отряде.
+-- Также включите в выдачу отряды без гномов.
+
+SELECT
+    s.squad_id
+    , s."name"
+    , s.mission
+    , COUNT(d.dwarf_id) AS dwarves_count
+FROM squads AS s
+LEFT JOIN dwarves AS d
+    ON s.squad_id = d.squad_id
+GROUP BY s.squad_id;
