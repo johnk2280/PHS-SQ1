@@ -42,3 +42,20 @@ WHERE
         SELECT MAX(t.priority) FROM "tasks" AS t
         WHERE t.status = 'pending'
     );
+
+-- 4. Для каждого гнома, который владеет хотя бы одним предметом,
+-- получить количество предметов, которыми он владеет.
+
+SELECT
+    d.dwarf_id
+    , d."name"
+    , d.age
+    , d.profession
+    , d.squad_id
+    , COUNT(i.item_id) AS items_count
+FROM dwarves AS d
+LEFT JOIN items AS i
+    ON d.dwarf_id = i.owner_id
+GROUP BY d.dwarf_id
+HAVING COUNT(i.item_id) > 0
+ORDER BY d.dwarf_id;
