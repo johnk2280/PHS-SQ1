@@ -32,3 +32,16 @@ VALUES
     , (7, 3, 'Родитель')
     , (5, 8, 'Родитель')
     , (11, 8, 'Родитель');
+
+
+UPDATE squads AS s
+SET leader_id = l.leader_id
+FROM (
+    VALUES
+        (1, 2)
+        , (2, 5)
+        , (3, 6)
+        , (4, 7)
+        , (5, NULL)
+) AS l (squad_id, leader_id)
+WHERE s.squad_id = l.squad_id;
