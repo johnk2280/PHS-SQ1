@@ -11,3 +11,12 @@ FROM dwarves AS d
 WHERE
     d.age > 150
     AND initcap(d.profession) = 'Warrior';
+
+-- 3. Найдите гномов, у которых есть хотя бы один предмет типа "weapon".
+
+SELECT d."name"
+FROM dwarves AS d
+INNER JOIN items i
+    ON d.dwarf_id = i.owner_id
+WHERE i."type" = 'weapon'
+GROUP BY d.dwarf_id;
