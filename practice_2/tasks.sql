@@ -50,3 +50,14 @@ LEFT JOIN tasks AS gt
         AND dts."status" = gt."status"
 GROUP BY dts.dwarf_id, dts."name", dts."status"
 ORDER BY dts."name", dts."status";
+
+-- 5. Найдите все задачи, которые были назначены гномам из отряда
+-- с именем "Guardians".
+
+SELECT t.description
+FROM tasks AS t
+INNER JOIN dwarves AS d
+    ON t.assigned_to = d.dwarf_id
+INNER JOIN squads AS s
+    ON d.squad_id = s.squad_id
+WHERE s."name" = 'Guardians';
