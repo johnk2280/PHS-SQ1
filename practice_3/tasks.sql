@@ -44,3 +44,34 @@ WITH dwarf_names AS (
 )
 
 SELECT json_arrayagg(name) FROM dwarf_names;
+
+-- Пример 5. json_arrayagg + json_object
+
+SELECT
+    json_arrayagg(
+        json_object(
+            'id': s.dwarf_id
+            , 'name': s."name"
+            , 'age': s.age
+            , 'squad_id': s.squad_id
+            , 'profession': s.profession
+        )
+    )
+FROM dwarves AS s;
+
+SELECT
+    json_arrayagg(
+        json_object(
+            'dwarf_id': d.dwarf_id
+            , 'name': d."name"
+            , 'item': (
+                SELECT json_object(
+                    'item_id': i.item_id
+                    , 'name': i."name"
+                )
+            )
+        )
+    )
+FROM dwarves AS d
+LEFT JOIN items AS i
+    ON d.dwarf_id = i.owner_id;
