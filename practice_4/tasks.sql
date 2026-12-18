@@ -69,3 +69,72 @@ SELECT
         , '[]'::json
     )
 FROM dwarves AS d;
+
+
+-- 3. Данные о мастерской с назначенными рабочими и проектами
+
+-- Напишите запрос для получения информации о мастерской,
+-- включая идентификаторы назначенных ремесленников,
+-- текущих проектов, используемых и производимых ресурсов.
+
+-- Что примерно выдаст REST на основании этих данных:
+-- [
+--   {
+--     "workshop_id": 301,
+--     "name": "Royal Forge",
+--     "type": "Smithy",
+--     "quality": "Masterwork",
+--     "related_entities": {
+--       "craftsdwarf_ids": [101, 103],
+--       "project_ids": [701, 702, 703],
+--       "input_material_ids": [201, 204],
+--       "output_product_ids": [801, 802]
+--     }
+--   }
+-- ]
+
+SELECT coalesce(
+    json_arrayagg(
+        json_object(
+            'workshop_id': w.workshop_id
+            , 'name': w.name
+            , 'type': w.type
+            , 'quality': w.quality
+            , 'related_entities': json_object(
+                'craftsdwarf_ids': coalesce(
+                    (
+                        SELECT json_arrayagg(wc.dwarf_id)
+                        FROM workshop_craftsdwarves AS wc
+                        WHERE w.workshop_id = wc.workshop_id
+                    )
+                    , '[]'::json
+                )
+                , 'project_ids': coalesce(
+                    (
+                        SELECT json_arrayagg(p.project_id)
+                        FROM projects AS p
+                        WHERE w.workshop_id = p.workshop_id
+                    )
+                    , '[]'::json
+                )
+                , 'input_material_ids': coalesce(
+                    (
+                        SELECT json_arrayagg(wm.material_id)
+                        FROM workshop_materials AS wm
+                        WHERE w.workshop_id = wm.workshop_id
+                    )
+                    , '[]'::json
+                )
+                , 'output_product_ids': coalesce(
+                    (
+                        SELECT json_arrayagg(wp.product_id)
+                        FROM workshop_products AS wp
+                        WHERE w.workshop_id = wp.workshop_id
+                    )
+                    , '[]'::json
+                )
+            )
+        )
+    )
+    , '[]'::json
+) FROM workshops AS w;
