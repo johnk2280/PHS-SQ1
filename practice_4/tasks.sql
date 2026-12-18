@@ -138,3 +138,82 @@ SELECT coalesce(
     )
     , '[]'::json
 ) FROM workshops AS w;
+
+-- 4: Данные о военном отряде с составом и операциями
+
+-- Разработайте запрос, который возвращает информацию о военном отряде,
+-- включая идентификаторы всех членов отряда, используемого снаряжения,
+-- прошлых и текущих операций, тренировок.
+
+-- Что примерно выдаст REST на основании этих данных:
+-- [
+--   {
+--     "squad_id": 401,
+--     "name": "The Axe Lords",
+--     "formation_type": "Melee",
+--     "leader_id": 102,
+--     "related_entities": {
+--       "member_ids": [102, 104, 105, 107, 110],
+--       "equipment_ids": [5004, 5005, 5006, 5007, 5008],
+--       "operation_ids": [601, 602],
+--       "training_schedule_ids": [901, 902],
+--       "battle_report_ids": [1101, 1102, 1103]
+--     }
+--   }
+-- ]
+
+SELECT
+    coalesce(
+        json_arrayagg(
+            json_object(
+                'squad_id': ms.squad_id
+                , 'name': ms."name"
+                , 'formation_type': ms.formation_type
+                , 'leader_id': ms.leader_id
+                , 'related_entities': json_object(
+                    'member_ids': coalesce(
+                        (
+                            SELECT json_arrayagg(sm.dwarf_id)
+                            FROM squad_members AS sm
+                            WHERE ms.squad_id = sm.squad_id
+                        )
+                        , '[]'::json
+                    )
+                    , 'equipment_ids': coalesce(
+                        (
+                            SELECT json_arrayagg(se.equipment_id)
+                            FROM squad_equipment AS se
+                            WHERE ms.squad_id = se.squad_id
+                        )
+                        , '[]'::json
+                    )
+                    , 'operation_ids': coalesce(
+                        (
+                            SELECT json_arrayagg(sa.operation_id)
+                            FROM squad_operations AS sa
+                            WHERE ms.squad_id = sa.squad_id
+                        )
+                        , '[]'::json
+                    )
+                    , 'training_schedule_ids': coalesce(
+                        (
+                            SELECT json_arrayagg(st.schedule_id)
+                            FROM squad_training AS st
+                            WHERE ms.squad_id = st.squad_id
+                        )
+                        , '[]'::json
+                    )
+                    , 'battle_report_ids': coalesce(
+                        (
+                            SELECT json_arrayagg(sb.report_id)
+                            FROM squad_battles AS sb
+                            WHERE ms.squad_id = sb.squad_id
+                        )
+                        , '[]'::json
+                    )
+                )
+            )
+        )
+        , '[]'::json
+    )
+FROM military_squads AS ms;
