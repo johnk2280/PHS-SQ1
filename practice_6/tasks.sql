@@ -1,7 +1,10 @@
 /*
-Разработайте запрос, который анализирует эффективность каждой мастерской, учитывая:
-- Производительность каждого ремесленника (соотношение созданных продуктов к затраченному времени)
-- Эффективность использования ресурсов (соотношение потребляемых ресурсов к производимым товарам)
+Разработайте запрос, который анализирует эффективность каждой мастерской,
+учитывая:
+- Производительность каждого ремесленника (соотношение созданных продуктов к
+  затраченному времени)
+- Эффективность использования ресурсов (соотношение потребляемых ресурсов к
+  производимым товарам)
 - Качество производимых товаров (средневзвешенное по ценности)
 - Время простоя мастерской
 - Влияние навыков ремесленников на качество товаров
@@ -16,17 +19,17 @@
     "num_craftsdwarves": 4,
     "total_quantity_produced": 256,
     "total_production_value": 187500,
-    
+
     "daily_production_rate": 3.41,
     "value_per_material_unit": 7.82,
     "workshop_utilization_percent": 85.33,
-    
+
     "material_conversion_ratio": 1.56,
-    
+
     "average_craftsdwarf_skill": 7.25,
-    
+
     "skill_quality_correlation": 0.83,
-    
+
     "related_entities": {
       "craftsdwarf_ids": [101, 103, 108, 115],
       "product_ids": [801, 802, 803, 804, 805, 806],
@@ -41,17 +44,17 @@
     "num_craftsdwarves": 2,
     "total_quantity_produced": 128,
     "total_production_value": 205000,
-    
+
     "daily_production_rate": 2.56,
     "value_per_material_unit": 13.67,
     "workshop_utilization_percent": 78.95,
-    
+
     "material_conversion_ratio": 0.85,
-    
+
     "average_craftsdwarf_skill": 8.50,
-    
+
     "skill_quality_correlation": 0.92,
-    
+
     "related_entities": {
       "craftsdwarf_ids": [105, 112],
       "product_ids": [820, 821, 822, 823, 824],
@@ -61,3 +64,48 @@
   }
 ]
 */
+
+
+WITH dwarf_assignments AS (
+    SELECT
+        wc.workshop_id
+        , wc.dwarf_id
+        , min(wc.assignment_date) AS min_assignment_date
+    FROM workshop_craftsdwarves AS wc
+    GROUP BY wc.workshop_id, wc.dwarf_id
+)
+
+, dwarf_production AS (
+    SELECT
+        p.workshop_id
+        , p.created_by
+        , sum(wp.quantity) AS total_quantity
+        , max(wp.production_date) AS max_production_date
+    FROM products AS p
+    INNER JOIN workshop_products AS wp
+        ON
+            p.workshop_id = wp.workshop_id
+            AND p.product_id = wp.product_id
+    GROUP BY p.workshop_id, p.created_by
+)
+
+, dwarf_stats AS (
+    SELECT
+        da.workshop_id
+        , da.dwarf_id
+        , coalesce(dp.total_quantity, 0) AS total_quantity
+        , coalesce(
+            dp.total_quantity::numeric
+            / (dp.max_production_date - da.min_assignment_date + 1)
+            , 0
+        ) AS dwarf_productivity
+    FROM dwarf_assignments AS da
+    LEFT JOIN dwarf_production AS dp
+        ON da.workshop_id = dp.workshop_id AND da.dwarf_id = dp.created_by
+)
+
+SELECT ds.dwarf_productivity
+-- другие метрики
+FROM workshops AS w
+INNER JOIN dwarf_stats AS ds
+    ON w.workshop_id = ds.workshop_id
