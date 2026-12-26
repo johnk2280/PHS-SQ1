@@ -80,6 +80,7 @@ WITH dwarf_assignments AS (
         p.workshop_id
         , p.created_by
         , sum(wp.quantity) AS total_quantity
+        , sum(p.value * wp.quantity) AS total_value
         , max(wp.production_date) AS max_production_date
     FROM products AS p
     INNER JOIN workshop_products AS wp
@@ -94,6 +95,7 @@ WITH dwarf_assignments AS (
         da.workshop_id
         , da.dwarf_id
         , coalesce(dp.total_quantity, 0) AS total_quantity
+        , coalesce(dp.total_value, 0) AS total_value
         , coalesce(
             dp.total_quantity::numeric
             / (dp.max_production_date - da.min_assignment_date + 1)
@@ -104,8 +106,34 @@ WITH dwarf_assignments AS (
         ON da.workshop_id = dp.workshop_id AND da.dwarf_id = dp.created_by
 )
 
-SELECT ds.dwarf_productivity
--- другие метрики
+, workshop_craftsdwarves_stats AS (
+    SELECT
+        ds.workshop_id
+        , count(ds.dwarf_id) AS num_craftsdwarves
+        , sum(ds.total_quantity) AS total_quantity_produced
+        , sum(ds.total_value) AS total_production_value
+        , json_arrayagg(ds.dwarf_id) AS craftsdwarf_ids
+        , json_arrayagg(
+            json_object(
+                'dwarf_id': ds.dwarf_id
+                , 'productivity': ds.dwarf_productivity
+            )
+        ) AS dwarves_productivity
+    FROM dwarf_stats AS ds
+    GROUP BY ds.workshop_id
+)
+
+SELECT
+    w.workshop_id
+    , w.name AS workshop_name
+    , w.type AS workshop_type
+    , coalesce(wcs.num_craftsdwarves, 0) AS num_craftsdwarves
+    , coalesce(wcs.total_quantity_produced, 0) AS total_quantity_produced
+    , coalesce(wcs.total_production_value, 0) AS total_production_value
+    , json_object(
+        'craftsdwarf_ids': coalesce(wcs.craftsdwarf_ids, '[]'::json)
+        , 'dwarves_productivity': coalesce(wcs.dwarves_productivity, '[]'::json)
+    ) AS related_entities
 FROM workshops AS w
-INNER JOIN dwarf_stats AS ds
-    ON w.workshop_id = ds.workshop_id
+LEFT JOIN workshop_craftsdwarves_stats AS wcs
+    ON w.workshop_id = wcs.workshop_id
