@@ -137,3 +137,4 @@ SELECT
 FROM workshops AS w
 LEFT JOIN workshop_craftsdwarves_stats AS wcs
     ON w.workshop_id = wcs.workshop_id
+
