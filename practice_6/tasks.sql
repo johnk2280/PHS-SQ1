@@ -80,7 +80,7 @@ WITH dwarf_assignments AS (
         p.workshop_id
         , p.created_by
         , sum(wp.quantity) AS total_quantity
-        , sum(p.value * wp.quantity) AS total_value
+        , sum(p."value" * wp.quantity) AS total_value
         , max(wp.production_date) AS max_production_date
     FROM products AS p
     INNER JOIN workshop_products AS wp
@@ -114,7 +114,9 @@ WITH dwarf_assignments AS (
         , count(ds.dwarf_id) AS num_craftsdwarves
         , sum(ds.total_quantity) AS total_quantity_produced
         , sum(ds.total_value) AS total_production_value
-        , sum(ds.total_quantity)::numeric / (max(ds.max_production_date) - min(ds.min_assignment_date) + 1) AS daily_production_rate
+        , sum(ds.total_quantity)::numeric / (
+            max(ds.max_production_date) - min(ds.min_assignment_date) + 1
+        ) AS daily_production_rate
         , json_arrayagg(ds.dwarf_id) AS craftsdwarf_ids
         , json_arrayagg(
             json_object(
@@ -126,6 +128,17 @@ WITH dwarf_assignments AS (
     GROUP BY ds.workshop_id
 )
 
+, workshop_material_stats AS (
+    SELECT
+        ws.workshop_id
+        , sum(ws.quantity) FILTER (
+            WHERE ws.is_input = TRUE
+        ) AS total_input_quantity
+        , json_arrayagg(ws.material_id) AS material_ids
+    FROM workshop_materials AS ws
+    GROUP BY ws.workshop_id
+)
+
 SELECT
     w.workshop_id
     , w.name AS workshop_name
@@ -134,11 +147,15 @@ SELECT
     , coalesce(wcs.total_quantity_produced, 0) AS total_quantity_produced
     , coalesce(wcs.total_production_value, 0) AS total_production_value
     , coalesce(wcs.daily_production_rate, 0) AS daily_production_rate
+    , coalesce(wcs.total_production_value::numeric / nullif(wms.total_input_quantity, 0), 0) AS value_per_material_unit
     , json_object(
         'craftsdwarf_ids': coalesce(wcs.craftsdwarf_ids, '[]'::json)
         , 'dwarves_productivity': coalesce(wcs.dwarves_productivity, '[]'::json)
+        , 'material_ids': coalesce(wms.material_ids, '[]'::json)
     ) AS related_entities
 FROM workshops AS w
 LEFT JOIN workshop_craftsdwarves_stats AS wcs
     ON w.workshop_id = wcs.workshop_id
+LEFT JOIN workshop_material_stats AS wms
+    ON w.workshop_id = wms.workshop_id
 
