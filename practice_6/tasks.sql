@@ -94,6 +94,8 @@ WITH dwarf_assignments AS (
     SELECT
         da.workshop_id
         , da.dwarf_id
+        , da.min_assignment_date
+        , dp.max_production_date
         , coalesce(dp.total_quantity, 0) AS total_quantity
         , coalesce(dp.total_value, 0) AS total_value
         , coalesce(
@@ -112,6 +114,7 @@ WITH dwarf_assignments AS (
         , count(ds.dwarf_id) AS num_craftsdwarves
         , sum(ds.total_quantity) AS total_quantity_produced
         , sum(ds.total_value) AS total_production_value
+        , sum(ds.total_quantity)::numeric / (max(ds.max_production_date) - min(ds.min_assignment_date) + 1) AS daily_production_rate
         , json_arrayagg(ds.dwarf_id) AS craftsdwarf_ids
         , json_arrayagg(
             json_object(
@@ -130,6 +133,7 @@ SELECT
     , coalesce(wcs.num_craftsdwarves, 0) AS num_craftsdwarves
     , coalesce(wcs.total_quantity_produced, 0) AS total_quantity_produced
     , coalesce(wcs.total_production_value, 0) AS total_production_value
+    , coalesce(wcs.daily_production_rate, 0) AS daily_production_rate
     , json_object(
         'craftsdwarf_ids': coalesce(wcs.craftsdwarf_ids, '[]'::json)
         , 'dwarves_productivity': coalesce(wcs.dwarves_productivity, '[]'::json)
